@@ -1,13 +1,16 @@
 import { readdirSync } from 'node:fs';
 import type { RigConfig } from './config.js';
+import { readCounts } from './digest/counts.js';
 import { lastBeat, type Beat } from './heartbeat.js';
 
 export type Status = {
   adapter: string;
   installed: string;
   lastBeat: Beat | null;
-  nights: string[];
+  nights: NightCounts[];
 };
+
+export type NightCounts = { night: string; ok: number; retry: number; fail: number };
 
 // Nights on disk = runs/<YYYY-MM-DD>.jsonl, newest first.
 export function nightsOnDisk(runsDir: string): string[] {
@@ -27,6 +30,9 @@ export function readStatus(config: RigConfig): Status {
     adapter: config.adapter,
     installed: config.installed,
     lastBeat: lastBeat(),
-    nights: nightsOnDisk(config.runsDir),
+    nights: nightsOnDisk(config.runsDir).map((night) => ({
+      night,
+      ...readCounts(config.runsDir, night),
+    })),
   };
 }
